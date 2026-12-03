@@ -188,7 +188,7 @@ class Cube3D{
       const s=['',"'",'2'][Math.random()*3|0];
       seq.push(...toMoves(f+s));
     }
-    this.scr=seq;this.enq(seq,false,50);
+    this.scrSeq=seq;this.enq(seq,false,50);
   }
   solved(){return this.cubies.every(c=>c.slots.every(s=>faceOf(s.n)===s.c));}
   pick(e){
@@ -545,7 +545,8 @@ document.querySelectorAll('.c3d').forEach(el=>{const c=new Cube3D(el,FLIP_IDS.ha
 for(const id of STEP_IDS){
   const body=BY[id].el.closest('.body');
   body.querySelectorAll('.fm,[data-setup],[id^="st-"]').forEach(e=>e.remove());
-  body.querySelector('.row').insertAdjacentHTML('beforebegin',`<div class="guide-steps" id="steps-${id}"></div><div class="row"><button class="run" data-solve="${id}">▶ Chạy mẫu</button><button data-solvenext="${id}">⏭ Next</button><button class="run" data-practice="${id}">🎮 Tập Chơi</button></div><p class="info" id="st-${id}"></p>`);
+  BY[id].el.insertAdjacentHTML('beforebegin',`<div class="guide-steps" id="steps-${id}"></div>`);
+  body.querySelector('.row').insertAdjacentHTML('beforebegin',`<div class="row"><button class="run" data-solve="${id}">▶ Chạy mẫu</button><button data-solvenext="${id}">⏭ Next</button><button class="run" data-practice="${id}">🎮 Tập Chơi</button></div><p class="info" id="st-${id}"></p>`);
 }
 
 /* Kiểm tra dấu cộng trắng: 4 cạnh trắng ở mặt trên, đúng vị trí và đúng màu bên */
@@ -588,7 +589,7 @@ function startPractice(id){
   if(id==='s2'||FLIP_IDS.has(id)){
     c.reset();
     const seq=id==='s2'?cornerScrambleSeq():stepScrambleSeq(id);
-    c.scr=seq;c.enq(seq,false,45);
+    c.scrSeq=seq;c.enq(seq,false,45);
   }else{
     c.scramble(20,false);
   }
@@ -754,7 +755,7 @@ document.addEventListener('click',e=>{
       if(id==='s2'||FLIP_IDS.has(id)){
         c.reset();
         const seq=id==='s2'?cornerScrambleSeq():stepScrambleSeq(id);
-        c.scr=seq;c.enq(seq,false,45);
+        c.scrSeq=seq;c.enq(seq,false,45);
         buildGuidePlan(id,cubiesAfter(c));
         updStatus(c);
       }else{
