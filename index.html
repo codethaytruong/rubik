@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Học giải Rubik 3x3</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#1d2433;--muted:#5b6478;--line:#e2e6ee;--accent:#2563eb;--ok:#16a34a;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#1a2232;--text:#e8ecf4;--muted:#9aa4b8;--line:#2a3448;--accent:#60a5fa}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.logo{font:600 11px ui-monospace,Menlo,Consolas,monospace;background:#0b1220;color:#7dd3fc;border:1px solid #334155;border-radius:8px;padding:5px 7px;white-space:nowrap}
+header h1{font-size:17px;margin:0;flex:1;text-align:center}
+main{padding:14px;max-width:640px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+h2{font-size:20px;margin:6px 0 10px}
+p{margin:6px 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+summary{padding:13px 14px;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";float:right;color:var(--muted)}
+details[open] summary::after{content:"－"}
+.body{padding:0 14px 14px}
+.muted,.hint{color:var(--muted);font-size:13px;text-align:center;margin:2px 0 8px}
+.c3d{height:230px;width:100%;touch-action:none;cursor:grab;border-radius:12px}
+.c3d.big{height:320px}
+.fm{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border-radius:10px;padding:9px 10px;margin:8px 0;flex-wrap:wrap}
+.fm code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;font-weight:600}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 12px;min-height:40px}
+button:active{transform:scale(.97)}
+.run{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.row button{flex:1}
+.stats{display:flex;justify-content:space-between;font-size:15px;margin:6px 0}
+.stats b{font-size:18px;font-variant-numeric:tabular-nums}
+.msg{min-height:24px;text-align:center;color:var(--ok);font-weight:600}
+.mv{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.mv button{font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;padding:8px 0;font-size:14px}
+.inp{display:flex;gap:8px;margin:8px 0}
+.inp input{flex:1;min-width:0;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace}
+ul{padding-left:20px;margin:6px 0}
+.info{font-size:14px;color:var(--ok);font-weight:600;margin:6px 0;min-height:20px}
+.guide-steps{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;display:grid;gap:6px}
+.guide-steps:empty{display:none}
+.gstep{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:8px;border-left:3px solid var(--line);background:var(--card)}
+.gstep.active{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.gstep.done{border-left-color:var(--ok);opacity:.85}
+.gstep b{font-size:13px}
+.gstep code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:600;color:var(--accent)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:10px 4px;min-height:58px;font-size:14px;color:var(--muted)}
+nav button.on{color:var(--accent);font-weight:700}
+nav span{display:block;font-size:20px}
+#gl{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4}
+</style>
+</head>
+<body>
+<header><div class="logo">&lt;code_thay_truong/&gt;</div><h1>🧩 Học giải Rubik 3x3</h1></header>
+
+<main>
+<section class="tab on" id="t-guide">
+  <h2>Hướng dẫn giải từng bước</h2>
+  <p class="muted">Giải từng lớp. Mỗi phần có khối 3D riêng: bấm ▶ để xem thuật toán chạy trên khối, hoặc 🔀 để tự luyện trường hợp.</p>
+  <div id="guide"></div>
+</section>
+
+<section class="tab" id="t-oll">
+  <h2>Công thức đặc biệt (OLL)</h2>
+  <p class="muted">OLL là bước định hướng toàn bộ mặt vàng. Đây là các công thức cơ bản nhất.</p>
+  <div id="oll"></div>
+</section>
+
+<section class="tab" id="t-play">
+  <h2>Chơi thử</h2>
+  <div class="inp"><input id="pname" placeholder="Nhập tên của bạn" maxlength="20"></div>
+  <div class="stats"><span>⏱ <b id="time">0.0s</b></span><span>Nước đi: <b id="mc">0</b></span></div>
+  <div class="msg" id="msg">Bấm “Xáo trộn” để bắt đầu.</div>
+  <div class="c3d big" id="play"></div>
+  <p class="hint">Vuốt mặt khối để xoay lớp · vuốt nền để xoay cả khối</p>
+  <div class="row">
+    <button class="run" id="bNew">🔀 Xáo trộn</button>
+    <button id="bUndo">↩ Hoàn tác</button>
+    <button id="bReset">↺ Đặt lại</button>
+    <button id="bOrbit">🔄 Xoay khối: Tắt</button>
+  </div>
+  <div class="mv" id="mv"></div>
+  <div class="inp"><input id="inp" placeholder="Ví dụ: R U R' U'" autocomplete="off" autocapitalize="characters"><button class="run" id="bRun">▶ Chạy</button></div>
+  <div id="board"></div>
+</section>
+</main>
+
+<nav>
+  <button class="on" data-tab="t-guide"><span>📘</span>Hướng dẫn</button>
+  <button data-tab="t-oll"><span>⚡</span>Công thức</button>
+  <button data-tab="t-play"><span>🧩</span>Chơi thử</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const FACES=['U','D','L','R','F','B'];
+const COL={U:0xffffff,D:0xffd500,F:0x009e60,B:0x0051ba,R:0xc41e3a,L:0xff5800};
+const NORM={U:[0,1,0],D:[0,-1,0],F:[0,0,1],B:[0,0,-1],R:[1,0,0],L:[-1,0,0]};
+// [axis, layer, clockwise quarter-turns]
+const DEF={R:[0,1,3],L:[0,-1,1],U:[1,1,3],D:[1,-1,1],F:[2,1,3],B:[2,-1,1]};
+const faceOf=n=>FACES.find(f=>NORM[f][0]===n[0]&&NORM[f][1]===n[1]&&NORM[f][2]===n[2]);
+const V=n=>new THREE.Vector3(n[0],n[1],n[2]);
+const Z=new THREE.Vector3(0,0,1);
+function rot(v,a,k){k=((k%4)+4)%4;for(let i=0;i<k;i++){const[x,y,z]=v;v=a===0?[x,-z,y]:a===1?[z,y,-x]:[-y,x,z];}return v;}
+function toMoves(str){const out=[];for(const tk of str.replace(/[’‘`]/g,"'").trim().split(/\s+/).filter(Boolean)){const m=/^([UDLRFB])('|2)?$/.exec(tk);if(!m)return null;const[a,l,cw]=DEF[m[1]];out.push({a,l,t:m[2]==="'"?(4-cw)%4:m[2]==='2'?2:cw});}return out;}
+
+const GEO=new THREE.PlaneGeometry(.84,.84),BOX=new THREE.BoxGeometry(.97,.97,.97);
+const BLACK=new THREE.MeshLambertMaterial({color:0x151515});
+const MAT={};for(const f of FACES)MAT[f]=new THREE.MeshLambertMaterial({color:COL[f]});
+
+class Cube3D{
+  constructor(el,flipZ=false){
+    this.el=el;this.scene=new THREE.Scene();
+    this.camera=new THREE.PerspectiveCamera(30,1,.1,100);this.camera.position.set(0,0,10.5);
+    this.root=new THREE.Group();this.root.rotation.order='YXZ';this.root.rotation.set(-.45,.6,0);this.scene.add(this.root);
+    this.scene.add(new THREE.AmbientLight(0xffffff,.85));
+    const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(3,5,8);this.scene.add(dl);
+    this.cubies=[];this.hist=[];this.q=[];this.anim=null;this.moves=0;this.orbitLock=false;this.onChange=null;this.onSettle=null;
+    let ci=0;
+    for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+      if(!x&&!y&&!z)continue;
+      let pos=[x,y,z],slots=[];
+      for(let k=0;k<3;k++)if(pos[k]){const n=[0,0,0];n[k]=pos[k];slots.push({n:[...n],c:faceOf(n)});}
+      if(flipZ){pos=rot(pos,2,2);slots.forEach(s=>{s.n=rot(s.n,2,2);});}
+      const g=new THREE.Group();
+      const body=new THREE.Mesh(BOX,BLACK);body.userData.ci=ci;g.add(body);
+      for(const s of slots){s.m=new THREE.Mesh(GEO,MAT[s.c]);s.m.userData.ci=ci;g.add(s.m);}
+      this.root.add(g);this.cubies.push({ci,pos,slots,g});ci++;
+    }
+    this.home=this.cubies.map(c=>({pos:[...c.pos],ns:c.slots.map(s=>[...s.n])}));
+    this.syncAll();
+  }
+  sync(c){
+    c.g.position.set(c.pos[0],c.pos[1],c.pos[2]);c.g.quaternion.identity();
+    for(const s of c.slots){s.m.position.set(s.n[0]*.49,s.n[1]*.49,s.n[2]*.49);s.m.quaternion.setFromUnitVectors(Z,V(s.n));}
+  }
+  syncAll(){this.cubies.forEach(c=>this.sync(c));}
+  enq(list,rec,d=200){for(const m of list)this.q.push({m,rec,d});}
+  undo(){this.q.push({u:1,d:160});}
+  detach(){
+    const A=this.anim;if(!A)return null;
+    A.ls.forEach(c=>this.root.attach(c.g));this.root.remove(A.pv);this.anim=null;return A;
+  }
+  finish(){
+    const A=this.detach();if(!A)return;
+    this.applyLogic(A.a,A.l,A.t);this.syncAll();
+    if(!this.q.length&&this.onSettle)this.onSettle();
+    if(this.onFinish)this.onFinish();
+  }
+  applyLogic(a,l,t){for(const c of this.cubies)if(c.pos[a]===l){c.pos=rot(c.pos,a,t);for(const s of c.slots)s.n=rot(s.n,a,t);}}
+  start(a,l,t,d){
+    const pv=new THREE.Group();this.root.add(pv);
+    const ls=this.cubies.filter(c=>c.pos[a]===l);
+    ls.forEach(c=>pv.attach(c.g));
+    const ax=[0,0,0];ax[a]=1;
+    this.anim={pv,ls,a,l,t,d,t0:performance.now(),ax:V(ax),ang:t===2?Math.PI:t===1?Math.PI/2:-Math.PI/2};
+  }
+  tick(now){
+    if(this.anim){
+      const A=this.anim,p=Math.min(1,(now-A.t0)/A.d),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+      A.pv.quaternion.setFromAxisAngle(A.ax,A.ang*e);
+      if(p>=1)this.finish();
+      return;
+    }
+    if(!this.q.length)return;
+    const it=this.q.shift();let m;
+    if(it.u){if(!this.hist.length)return;const h=this.hist.pop();m={a:h.a,l:h.l,t:(4-h.t)%4};}
+    else{m=it.m;if(it.rec){this.hist.push(m);this.moves++;this.onChange&&this.onChange();}}
+    this.start(m.a,m.l,m.t,it.d);
+  }
+  reset(){
+    this.q=[];if(this.anim)this.finish();this.hist=[];this.moves=0;
+    this.cubies.forEach((c,i)=>{c.pos=[...this.home[i].pos];c.slots.forEach((s,j)=>s.n=[...this.home[i].ns[j]]);this.sync(c);});
+    this.onChange&&this.onChange();
+  }
+  scramble(n=20,corner=false){
+    this.reset();let last='';const seq=[];
+    if(corner&&CORNER.length){seq.push(...cornerScramble(6));}
+    else for(let i=0;i<n;i++){
+      let f;do f=FACES[Math.random()*6|0];while(f===last);last=f;
+      const s=['',"'",'2'][Math.random()*3|0];
+      seq.push(...toMoves(f+s));
+    }
+    this.scr=seq;this.enq(seq,false,50);
+  }
+  solved(){return this.cubies.every(c=>c.slots.every(s=>faceOf(s.n)===s.c));}
+  pick(e){
+    const r=this.el.getBoundingClientRect();
+    const p=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    const rc=new THREE.Raycaster();rc.setFromCamera(p,this.camera);
+    for(const h of rc.intersectObjects(this.root.children,true))
+      if(h.object.userData.ci!==undefined)return{ci:h.object.userData.ci,L:this.root.worldToLocal(h.point.clone())};
+    return null;
+  }
+  scr(L,r){this.camera.updateMatrixWorld();const w=this.root.localToWorld(L.clone()).project(this.camera);return{x:(w.x+1)/2*r.width,y:(1-w.y)/2*r.height};}
+  dragMove(h,dx,dy){
+    const r=this.el.getBoundingClientRect(),c=this.cubies[h.ci],L=h.L;
+    const d=[L.x-c.pos[0],L.y-c.pos[1],L.z-c.pos[2]];
+    let na=0;for(let k=1;k<3;k++)if(Math.abs(d[k])>Math.abs(d[na]))na=k;
+    let best=null;
+    for(let b=0;b<3;b++){
+      if(b===na)continue;
+      const e=V(b===0?[1,0,0]:b===1?[0,1,0]:[0,0,1]);
+      const v=e.clone().cross(L);
+      const p0=this.scr(L,r),p1=this.scr(L.clone().addScaledVector(v,.2),r);
+      const sc=(p1.x-p0.x)*dx+(p1.y-p0.y)*dy;
+      if(!best||Math.abs(sc)>Math.abs(best.sc))best={b,sc};
+    }
+    return{a:best.b,l:c.pos[best.b],t:best.sc>0?1:3};
+  }
+}
+
+function bind(c){
+  const el=c.el;let d=null;
+  el.addEventListener('pointerdown',e=>{
+    const h=c.pick(e);
+    const busy=!!(c.anim||c.q.length);
+    d={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,h,orbit:!h||c.orbitLock||busy,lock:false};
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!d||d.id!==e.pointerId)return;
+    if(d.orbit){
+      c.root.rotation.y+=(e.clientX-d.x)*.01;c.root.rotation.x+=(e.clientY-d.y)*.01;
+      d.x=e.clientX;d.y=e.clientY;return;
+    }
+    if(!d.lock&&Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>12){
+      d.lock=true;
+      c.enq([c.dragMove(d.h,e.clientX-d.x0,e.clientY-d.y0)],true,200);if(STEP_IDS.includes(c.el.id)){c.guidePlan=null;renderGuideSteps(c.el.id);}
+      if(c===BY.play)startTimer();
+    }
+  });
+  const up=e=>{if(d&&d.id===e.pointerId)d=null;};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
+
+/* ---------- nội dung ---------- */
+const GUIDE=[
+ {id:'s0',t:'Ký hiệu cơ bản',b:"R, L, U, D, F, B: xoay mặt theo chiều kim đồng hồ 90°. ' là ngược chiều, 2 là 180°.",a:[]},
+ {id:'s1',t:'Bước 1 · Dấu cộng trắng',b:'Đặt viên tâm trắng hướng lên. Bấm 🔀 Xáo trộn để tạo thế ngẫu nhiên, sau đó bấm ▶ Chạy mẫu hoặc ⏭ Next để xem hướng dẫn đưa 4 cạnh trắng về tạo dấu cộng trắng.',a:[]},
+ {id:'s2',t:'Bước 2 · 4 góc trắng',b:'Mặc định đã có sẵn dấu cộng trắng từ Bước 1. Bấm 🔀 Xáo trộn để xáo riêng 4 viên góc trắng, rồi bấm ▶ Chạy mẫu hoặc ⏭ Next để xem hướng dẫn xử lý từng góc.',a:[]},
+ {id:'s3',t:'Bước 3 · 4 cạnh tầng giữa',b:'Mặc định đã có tầng 1 (mặt trắng ở đáy). Bấm 🔀 Xáo trộn để xáo 4 cạnh tầng giữa, rồi bấm ▶ Chạy mẫu hoặc ⏭ Next để xem hướng dẫn đưa từng cạnh vào đúng khe.',a:[]},
+ {id:'s4',t:'Bước 4 · Định hướng 4 cạnh vàng',b:'Mặc định đã hoàn thành 2 tầng đầu. Bấm 🔀 Xáo trộn để xáo hướng 4 cạnh vàng, rồi bấm ▶ Chạy mẫu hoặc ⏭ Next để tạo dấu cộng vàng.',a:[]},
+ {id:'s5',t:'Bước 5 · Định hướng 4 góc vàng',b:'Mặc định đã có 2 tầng đầu và dấu cộng vàng. Bấm 🔀 Xáo trộn để xáo hướng 4 góc vàng, rồi bấm ▶ Chạy mẫu hoặc ⏭ Next để hoàn thành mặt vàng.',a:[]},
+ {id:'s6',t:'Bước 6 · Định vị 4 góc vàng',b:'Mặc định đã hoàn thành mặt vàng. Bấm 🔀 Xáo trộn để hoán vị 4 góc vàng, rồi bấm ▶ Chạy mẫu hoặc ⏭ Next để đưa 4 góc về đúng vị trí.',a:[]},
+ {id:'s7',t:'Bước 7 · Định vị 4 cạnh vàng (hoàn tất)',b:'Mặc định đã có 4 góc vàng đúng vị trí. Bấm 🔀 Xáo trộn để hoán vị 4 cạnh tầng trên, rồi bấm ▶ Chạy mẫu hoặc ⏭ Next để hoàn tất khối Rubik.',a:[]}
+];
+const OLL=[
+ {id:'o1',t:'Sune',b:'Dùng khi tầng trên có 1 góc vàng đã đúng hướng. Xoay U để đưa góc đó về phía trước bên trái rồi làm.',a:[["R U R' U R U2 R'","Chạy"]]},
+ {id:'o2',t:'Anti-Sune',b:'Là phiên bản ngược của Sune. Thử xoay U để tìm vị trí phù hợp.',a:[["R U2 R' U' R U' R'","Chạy"]]},
+ {id:'o3',t:'Cạnh vàng',b:'Đổi hướng cạnh vàng ở tầng trên (thuật toán 5 ở bước 4).',a:[["F R U R' U' F'","Chạy"]]},
+ {id:'o4',t:'Sexy move',b:'Bốn nước cơ bản, dùng để luyện tập và làm nền cho nhiều thuật toán khác.',a:[["R U R' U'","Chạy"]]}
+];
+const card=(c,open)=>`<details${open?' open':''}><summary>${c.t}</summary><div class="body">${c.b?`<p>${c.b}</p>`:''}<div class="c3d" id="${c.id}"></div><p class="hint">Vuốt mặt khối để xoay lớp · vuốt nền để xoay cả khối</p>${c.a.map(([f,n])=>`<div class="fm"><code>${f}</code><button class="run" data-run="${c.id}" data-m="${f}">▶ ${n}</button><button data-next="${c.id}" data-m="${f}">⏭ Next</button></div>`).join('')}${c.id==='s1'?`<button data-setup="s1">🎯 Tạo tình huống</button><p class="info" id="st-s1"></p>`:''}<p class="info" id="info-${c.id}"></p><div class="row"><button data-act="scramble" data-c="${c.id}">🔀 Xáo trộn</button><button data-act="undo" data-c="${c.id}">↩ Hoàn tác</button><button data-act="reset" data-c="${c.id}">↺ Đặt lại</button></div></div></details>`;
+$('#guide').innerHTML=GUIDE.map(c=>card(c,c.id==='s0')).join('');
+$('#oll').innerHTML=OLL.map((c,i)=>card(c,i===0)).join('');
+$('#mv').innerHTML=FACES.flatMap(f=>["","'","2"].map(s=>`<button data-mv="${f+s}">${f+s}</button>`)).join('');
+
+/* ---------- khởi tạo & vòng lặp render ---------- */
+const CUBES=[],BY={};
+function inverseSeq(s){return s.slice().reverse().map(m=>({a:m.a,l:m.l,t:(4-m.t)%4}));}
+function nameOf(m){const f=FACES.find(f=>DEF[f][0]===m.a&&DEF[f][1]===m.l),cw=DEF[f][2];return f+(m.t===cw?'':m.t===(4-cw)%4?"'":'2');}
+const ALL_MOVES=[];
+for(const f of FACES)for(const s of['',"'",'2'])ALL_MOVES.push(...toMoves(f+s));
+function cloneCubies(src){return src.map(c=>({ci:c.ci,pos:[...c.pos],slots:c.slots.map(s=>({n:[...s.n],c:s.c}))}));}
+function applyVirt(cubies,m){for(const c of cubies)if(c.pos[m.a]===m.l){c.pos=rot(c.pos,m.a,m.t);for(const s of c.slots)s.n=rot(s.n,m.a,m.t);}}
+function cubiesAfter(c,extra=[]){
+  const st=cloneCubies(c.cubies);
+  if(c.anim)applyVirt(st,{a:c.anim.a,l:c.anim.l,t:c.anim.t});
+  for(const it of c.q)if(!it.u)applyVirt(st,it.m);
+  for(const m of extra)applyVirt(st,m);
+  return st;
+}
+const BASE_C=new Cube3D(null);
+const CROSS_CFG=[
+  {side:'F',label:'Cạnh Trắng–Xanh lá (UF)'},
+  {side:'R',label:'Cạnh Trắng–Đỏ (UR)'},
+  {side:'B',label:'Cạnh Trắng–Xanh dương (UB)'},
+  {side:'L',label:'Cạnh Trắng–Cam (UL)'}
+].map(cfg=>({...cfg,idx:BASE_C.cubies.findIndex(c=>c.slots.length===2&&c.slots.some(s=>s.c==='U')&&c.slots.some(s=>s.c===cfg.side))}));
+
+function edgeKey(cubies,indices){
+  return indices.map(i=>{const c=cubies[i],u=c.slots.find(s=>s.c==='U');return c.pos.join(',')+'|'+u.n.join(',');}).join(';');
+}
+function solveWhiteCross(startCubies){
+  const cur=cloneCubies(startCubies),steps=[],solvedIdx=[];
+  for(const cfg of CROSS_CFG){
+    solvedIdx.push(cfg.idx);
+    const tKey=edgeKey(BASE_C.cubies,solvedIdx),sKey=edgeKey(cur,solvedIdx);
+    if(sKey===tKey){steps.push({title:cfg.label,alg:'',moves:[],already:true});continue;}
+    const qF=[{st:cloneCubies(cur),path:[],lastA:-1}],visF=new Map([[sKey,[]]]);
+    const qB=[{st:cloneCubies(BASE_C.cubies),path:[],lastA:-1}],visB=new Map([[tKey,[]]]);
+    let found=null;
+    while(qF.length&&qB.length&&!found){
+      if(qF.length<=qB.length){
+        const sz=qF.length;
+        for(let i=0;i<sz&&!found;i++){
+          const nd=qF.shift();
+          for(const m of ALL_MOVES){
+            if(m.a===nd.lastA)continue;
+            const nx=cloneCubies(nd.st);applyVirt(nx,m);
+            const k=edgeKey(nx,solvedIdx);if(visF.has(k))continue;
+            const np=[...nd.path,m];visF.set(k,np);
+            if(visB.has(k)){found=[np,visB.get(k)];break;}
+            qF.push({st:nx,path:np,lastA:m.a});
+          }
+        }
+      }else{
+        const sz=qB.length;
+        for(let i=0;i<sz&&!found;i++){
+          const nd=qB.shift();
+          for(const m of ALL_MOVES){
+            if(m.a===nd.lastA)continue;
+            const nx=cloneCubies(nd.st);applyVirt(nx,m);
+            const k=edgeKey(nx,solvedIdx);if(visB.has(k))continue;
+            const np=[...nd.path,m];visB.set(k,np);
+            if(visF.has(k)){found=[visF.get(k),np];break;}
+            qB.push({st:nx,path:np,lastA:m.a});
+          }
+        }
+      }
+    }
+    const full=[...found[0],...inverseSeq(found[1])];
+    full.forEach(m=>applyVirt(cur,m));
+    steps.push({title:cfg.label,alg:full.map(nameOf).join(' '),moves:full,already:false});
+  }
+  const flat=[];
+  steps.forEach((s,si)=>s.moves.forEach(m=>flat.push({m,si,title:s.title,tok:nameOf(m)})));
+  return{steps,flat};
+}
+
+const CORNER_CFG=[
+  {name:'Góc Trắng–Xanh lá–Đỏ (UFR)',home:[1,1,1],under:[1,-1,1],ins:{F:"D' R' D R",R:"D F D' F'",D:"R' D2 R D R' D' R"}},
+  {name:'Góc Trắng–Xanh lá–Cam (UFL)',home:[-1,1,1],under:[-1,-1,1],ins:{F:"D L D' L'",L:"D' F' D F",D:"L D2 L' D' L D L'"}},
+  {name:'Góc Trắng–Xanh dương–Đỏ (UBR)',home:[1,1,-1],under:[1,-1,-1],ins:{B:"D R D' R'",R:"D' B' D B",D:"R D2 R' D' R D R'"}},
+  {name:'Góc Trắng–Xanh dương–Cam (UBL)',home:[-1,1,-1],under:[-1,-1,-1],ins:{B:"D' L' D L",L:"D B D' B'",D:"L' D2 L D L' D' L"}}
+].map(cfg=>({...cfg,idx:BASE_C.cubies.findIndex(c=>c.pos[0]===cfg.home[0]&&c.pos[1]===cfg.home[1]&&c.pos[2]===cfg.home[2])}));
+const EXTRACT_BY_POS={'1,1,1':"R' D' R",'-1,1,1':"L D L'",'1,1,-1':"R D R'",'-1,1,-1':"L' D' L"};
+
+function cornerScrambleSeq(){
+  const EX=["R' D' R","L D L'","R D R'","L' D' L"],DL=['D',"D'",'D2'];
+  const seq=[];
+  for(let k=0;k<8;k++){seq.push(...toMoves(EX[Math.random()*4|0]+' '+DL[Math.random()*3|0]));}
+  return seq;
+}
+function solveWhiteCorners(startCubies){
+  const cur=cloneCubies(startCubies),steps=[];
+  for(const cfg of CORNER_CFG){
+    const c=cur[cfg.idx],uSlot=c.slots.find(s=>s.c==='U');
+    if(c.pos[0]===cfg.home[0]&&c.pos[1]===cfg.home[1]&&c.pos[2]===cfg.home[2]&&faceOf(uSlot.n)==='U'){
+      steps.push({title:cfg.name,alg:'',moves:[],already:true});continue;
+    }
+    const parts=[],allM=[];
+    if(c.pos[1]===1){
+      const ex=EXTRACT_BY_POS[c.pos.join(',')],ms=toMoves(ex);
+      ms.forEach(m=>applyVirt(cur,m));allM.push(...ms);parts.push('Đưa xuống đáy: '+ex);
+    }
+    for(const dAlg of ['','D',"D'",'D2']){
+      const test=cloneCubies(cur),ms=dAlg?toMoves(dAlg):[];
+      ms.forEach(m=>applyVirt(test,m));
+      const tc=test[cfg.idx];
+      if(tc.pos[0]===cfg.under[0]&&tc.pos[1]===cfg.under[1]&&tc.pos[2]===cfg.under[2]){
+        if(dAlg){ms.forEach(m=>applyVirt(cur,m));allM.push(...ms);parts.push('Xoay đáy: '+dAlg);}
+        break;
+      }
+    }
+    const wf=faceOf(cur[cfg.idx].slots.find(s=>s.c==='U').n),insAlg=cfg.ins[wf],insM=toMoves(insAlg);
+    insM.forEach(m=>applyVirt(cur,m));allM.push(...insM);parts.push('Đưa lên: '+insAlg);
+    steps.push({title:cfg.name,alg:parts.join(' → '),moves:allM,already:false});
+  }
+  const flat=[];
+  steps.forEach((s,si)=>s.moves.forEach(m=>flat.push({m,si,title:s.title,tok:nameOf(m)})));
+  return{steps,flat};
+}
+
+const BASE_Y=new Cube3D(null,true);
+function atHomeY(cubies,idx){
+  const c=cubies[idx],b=BASE_Y.cubies[idx];
+  return c.pos[0]===b.pos[0]&&c.pos[1]===b.pos[1]&&c.pos[2]===b.pos[2]&&c.slots.every((s,j)=>s.n[0]===b.slots[j].n[0]&&s.n[1]===b.slots[j].n[1]&&s.n[2]===b.slots[j].n[2]);
+}
+const D_PIECES=BASE_Y.cubies.map((c,i)=>c.pos[1]===-1?i:-1).filter(i=>i>=0);
+const MID_EDGES=BASE_Y.cubies.map((c,i)=>c.pos[1]===0&&c.slots.length===2?i:-1).filter(i=>i>=0);
+const U_EDGES=BASE_Y.cubies.map((c,i)=>c.pos[1]===1&&c.slots.length===2?i:-1).filter(i=>i>=0);
+const U_CORNERS=BASE_Y.cubies.map((c,i)=>c.pos[1]===1&&c.slots.length===3?i:-1).filter(i=>i>=0);
+const dOK=c=>D_PIECES.every(i=>atHomeY(c.cubies,i));
+const f2lOK=c=>dOK(c)&&MID_EDGES.every(i=>atHomeY(c.cubies,i));
+const yCrossOK=c=>f2lOK(c)&&U_EDGES.every(i=>c.cubies[i].pos[1]===1&&faceOf(c.cubies[i].slots.find(s=>s.c==='D').n)==='U');
+const ollOK=c=>yCrossOK(c)&&U_CORNERS.every(i=>c.cubies[i].pos[1]===1&&faceOf(c.cubies[i].slots.find(s=>s.c==='D').n)==='U');
+const cpllOK=c=>ollOK(c)&&U_CORNERS.every(i=>atHomeY(c.cubies,i));
+const allYOK=c=>cpllOK(c)&&U_EDGES.every(i=>atHomeY(c.cubies,i));
+
+const MID_SLOTS=[
+  {name:'Cạnh tầng giữa phải–trước (FR)',pos:[1,0,1],right:"U R U' R' U' F' U F",left:"U' F' U F U R U' R'"},
+  {name:'Cạnh tầng giữa trái–trước (FL)',pos:[-1,0,1],right:"U F U' F' U' L' U L",left:"U' L' U L U F U' F'"},
+  {name:'Cạnh tầng giữa phải–sau (BR)',pos:[1,0,-1],right:"U B U' B' U' R' U R",left:"U' R' U R U B U' B'"},
+  {name:'Cạnh tầng giữa trái–sau (BL)',pos:[-1,0,-1],right:"U L U' L' U' B' U B",left:"U' B' U B U L U' L'"}
+].map(s=>({...s,idx:BASE_Y.cubies.findIndex(c=>c.pos[0]===s.pos[0]&&c.pos[1]===s.pos[1]&&c.pos[2]===s.pos[2])}));
+
+function solveMiddleEdges(start){
+  const cur=cloneCubies(start),steps=[];
+  for(const sl of MID_SLOTS){
+    if(atHomeY(cur,sl.idx)){steps.push({title:sl.name,alg:'',moves:[],already:true});continue;}
+    const parts=[],allM=[];
+    if(cur[sl.idx].pos[1]===0){
+      const curSlot=MID_SLOTS.find(x=>x.pos[0]===cur[sl.idx].pos[0]&&x.pos[2]===cur[sl.idx].pos[2]);
+      const ms=toMoves(curSlot.right);ms.forEach(m=>applyVirt(cur,m));allM.push(...ms);
+      parts.push('Đưa lên trên: '+curSlot.right);
+    }
+    let solved=false;
+    for(const uAlg of ['','U',"U'",'U2']){
+      for(const dir of ['right','left']){
+        const t=cloneCubies(cur);
+        if(uAlg)toMoves(uAlg).forEach(m=>applyVirt(t,m));
+        toMoves(sl[dir]).forEach(m=>applyVirt(t,m));
+        if(atHomeY(t,sl.idx)){
+          if(uAlg){const um=toMoves(uAlg);um.forEach(m=>applyVirt(cur,m));allM.push(...um);parts.push('Xoay U: '+uAlg);}
+          const dm=toMoves(sl[dir]);dm.forEach(m=>applyVirt(cur,m));allM.push(...dm);parts.push('Chèn vào khe: '+sl[dir]);
+          solved=true;break;
+        }
+      }
+      if(solved)break;
+    }
+    steps.push({title:sl.name,alg:parts.join(' → '),moves:allM,already:false});
+  }
+  const flat=[];steps.forEach((s,si)=>s.moves.forEach(m=>flat.push({m,si,title:s.title,tok:nameOf(m)})));
+  return{steps,flat};
+}
+
+const OP_LABEL={
+  "U":"Xoay tầng trên (U)",
+  "U'":"Xoay tầng trên (U')",
+  "U2":"Xoay tầng trên (U2)",
+  "F R U R' U' F'":"Tạo dấu cộng vàng",
+  "R U R' U R U2 R'":"Sune (xoay góc vàng)",
+  "R U2 R' U' R U' R'":"Anti-Sune (xoay góc vàng)",
+  "R B' R F2 R' B R F2 R2":"Định vị 4 góc vàng",
+  "R U' R U R U R U' R' U' R2":"Ua-perm (xoay 3 cạnh)",
+  "R2 U R U R' U' R' U' R' U R'":"Ub-perm (xoay 3 cạnh)"
+};
+function bfsGroup(start,goalFn,keyFn,ops){
+  const q=[{st:cloneCubies(start),ops:[]}],vis=new Set([keyFn(start)]);
+  while(q.length){
+    const nd=q.shift();
+    if(goalFn(nd.st))return nd.ops;
+    for(const op of ops){
+      const nx=cloneCubies(nd.st);toMoves(op).forEach(m=>applyVirt(nx,m));
+      const k=keyFn(nx);if(vis.has(k))continue;
+      vis.add(k);q.push({st:nx,ops:[...nd.ops,op]});
+    }
+  }
+  return [];
+}
+function opsToPlan(ops){
+  const steps=[],flat=[];
+  ops.forEach((op,si)=>{
+    const ms=toMoves(op),title=OP_LABEL[op]||op;
+    steps.push({title,alg:op,moves:ms,already:false});
+    ms.forEach(m=>flat.push({m,si,title,tok:nameOf(m)}));
+  });
+  return{steps,flat};
+}
+function solveYellowCross(st){
+  return opsToPlan(bfsGroup(st,c=>yCrossOK({cubies:c}),c=>U_EDGES.map(i=>c[i].pos.join(',')+'|'+faceOf(c[i].slots.find(s=>s.c==='D').n)).sort().join(';'),['U',"U'",'U2',"F R U R' U' F'"]));
+}
+function solveYellowCornersOrient(st){
+  return opsToPlan(bfsGroup(st,c=>ollOK({cubies:c}),c=>U_CORNERS.map(i=>c[i].pos.join(',')+'|'+faceOf(c[i].slots.find(s=>s.c==='D').n)).sort().join(';'),['U',"U'",'U2',"R U R' U R U2 R'","R U2 R' U' R U' R'"]));
+}
+function solveYellowCornersPerm(st){
+  return opsToPlan(bfsGroup(st,c=>cpllOK({cubies:c}),c=>U_CORNERS.map(i=>c[i].pos.join(',')).join(';')+'|'+c[U_EDGES[0]].pos.join(','),['U',"U'",'U2',"R B' R F2 R' B R F2 R2"]));
+}
+function solveYellowEdgesPerm(st){
+  return opsToPlan(bfsGroup(st,c=>allYOK({cubies:c}),c=>U_EDGES.map(i=>c[i].pos.join(',')).join(';')+'|'+c[U_CORNERS[0]].pos.join(','),['U',"U'",'U2',"R U' R U R U R U' R' U' R2","R2 U R U R' U' R' U' R' U R'"]));
+}
+
+function stepScrambleSeq(id){
+  const pick=a=>a[Math.random()*a.length|0];
+  let ops=[];
+  if(id==='s3')ops=["U R U' R' U' F' U F","U' L' U L U F U' F'",'U',"U'",'U2'];
+  if(id==='s4')ops=["F R U R' U' F'",'U',"U'",'U2'];
+  if(id==='s5')ops=["R U R' U R U2 R'","R U2 R' U' R U' R'",'U',"U'",'U2'];
+  if(id==='s6')ops=["R B' R F2 R' B R F2 R2",'U',"U'",'U2'];
+  if(id==='s7'){const UA="R U' R U R U R U' R' U' R2",UB="R2 U R U R' U' R' U' R' U R'";ops=[UA,UB,`U ${UA} U'`,`U' ${UB} U`,`U2 ${UA} U2`,`U2 ${UB} U2`];}
+  const n=id==='s7'?4:8;
+  for(let attempt=0;attempt<10;attempt++){
+    const seq=[];for(let k=0;k<n;k++)seq.push(...toMoves(pick(ops)));
+    const test=cloneCubies(BASE_Y.cubies);seq.forEach(m=>applyVirt(test,m));
+    if(!GOAL[id][1]({cubies:test}))return seq;
+  }
+  return toMoves(ops[0]);
+}
+
+function renderGuideSteps(id){
+  const c=BY[id],box=$('#steps-'+id);if(!box)return;
+  const plan=c.guidePlan;
+  if(!plan||!plan.steps.length){box.innerHTML='';return;}
+  const k=c.solvedK||0;
+  let curStep=-1,acc=0;
+  for(let i=0;i<plan.steps.length;i++){
+    const len=plan.steps[i].moves.length;
+    if(k<acc+len&&len>0&&curStep===-1){curStep=i;break;}
+    acc+=len;
+  }
+  let doneAcc=0;
+  box.innerHTML=plan.steps.map((s,i)=>{
+    const len=s.moves.length;
+    const isDone=s.already||(k>=doneAcc+len&&len>0);
+    doneAcc+=len;
+    const cls=isDone?'gstep done':(i===curStep?'gstep active':'gstep');
+    return `<div class="${cls}"><b>${i+1}. ${s.title}</b><span>${s.already?'Đã đúng vị trí ✔':`<code>${s.alg}</code>`}</span></div>`;
+  }).join('');
+}
+const REQ={
+  s2:[c=>crossOK(c),'Dấu cộng trắng đang bị lệch. Bấm 🔀 Xáo trộn hoặc ↺ Đặt lại.'],
+  s3:[dOK,'Tầng 1 (mặt trắng) đang bị lệch. Bấm 🔀 Xáo trộn hoặc ↺ Đặt lại.'],
+  s4:[f2lOK,'2 tầng đầu đang bị lệch. Bấm 🔀 Xáo trộn hoặc ↺ Đặt lại.'],
+  s5:[yCrossOK,'Dấu cộng vàng đang bị lệch. Bấm 🔀 Xáo trộn hoặc ↺ Đặt lại.'],
+  s6:[ollOK,'Mặt vàng đang bị lệch. Bấm 🔀 Xáo trộn hoặc ↺ Đặt lại.'],
+  s7:[cpllOK,'4 góc vàng đang bị lệch. Bấm 🔀 Xáo trộn hoặc ↺ Đặt lại.']
+};
+function buildGuidePlan(id,st){
+  const c=BY[id];
+  if(REQ[id]&&!REQ[id][0]({cubies:st})){c.guidePlan=null;renderGuideSteps(id);return REQ[id][1];}
+  if(id==='s1')c.guidePlan=solveWhiteCross(st);
+  else if(id==='s2')c.guidePlan=solveWhiteCorners(st);
+  else if(id==='s3')c.guidePlan=solveMiddleEdges(st);
+  else if(id==='s4')c.guidePlan=solveYellowCross(st);
+  else if(id==='s5')c.guidePlan=solveYellowCornersOrient(st);
+  else if(id==='s6')c.guidePlan=solveYellowCornersPerm(st);
+  else if(id==='s7')c.guidePlan=solveYellowEdgesPerm(st);
+  c.solvedK=0;
+  renderGuideSteps(id);
+  return '';
+}
+
+const STEP_IDS=['s1','s2','s3','s4','s5','s6','s7'];
+const FLIP_IDS=new Set(['s3','s4','s5','s6','s7']);
+document.querySelectorAll('.c3d').forEach(el=>{const c=new Cube3D(el,FLIP_IDS.has(el.id));CUBES.push(c);BY[el.id]=c;bind(c);});
+for(const id of STEP_IDS){
+  const body=BY[id].el.closest('.body');
+  body.querySelectorAll('.fm,[data-setup],[id^="st-"]').forEach(e=>e.remove());
+  body.querySelector('.row').insertAdjacentHTML('beforebegin',`<div class="guide-steps" id="steps-${id}"></div><div class="row"><button class="run" data-solve="${id}">▶ Chạy mẫu</button><button data-solvenext="${id}">⏭ Next</button></div><p class="info" id="st-${id}"></p>`);
+}
+
+/* Kiểm tra dấu cộng trắng: 4 cạnh trắng ở mặt trên, đúng vị trí và đúng màu bên */
+function crossOK(c){
+  return c.cubies.every(q=>{
+    if(q.pos[1]!==1||((q.pos[0]===0)===(q.pos[2]===0)))return true;
+    const up=q.slots.find(s=>s.n[1]===1),sd=q.slots.find(s=>s.n[1]!==1);
+    return up.c==='U'&&faceOf(sd.n)===sd.c;
+  });
+}
+const GOAL={
+  s1:['Dấu cộng trắng',c=>crossOK(c)],
+  s2:['Mặt trên (lớp đầu)',c=>crossOK(c)&&c.cubies.every(q=>q.slots.every(s=>s.n[1]!==1||s.c==='U'))],
+  s3:['2 tầng đầu',f2lOK],
+  s4:['Dấu cộng vàng',yCrossOK],
+  s5:['Mặt vàng',ollOK],
+  s6:['4 góc vàng đúng vị trí',cpllOK],
+  s7:['Hoàn tất khối Rubik',allYOK]
+};
+function updStatus(c){
+  const id=c.el.id,g=GOAL[id],el=$('#st-'+id);if(!g||!el)return;
+  const ok=g[1](c)?'✔ đã hoàn thành':'✘ chưa hoàn thành';
+  if(id==='s2')el.textContent='Dấu cộng trắng: '+(crossOK(c)?'✔':'✘')+' · 4 góc trắng: '+ok;
+  else if(id==='s3')el.textContent='Tầng trắng: '+(dOK(c)?'✔':'✘')+' · '+g[0]+': '+ok;
+  else if(id==='s4')el.textContent='2 tầng đầu: '+(f2lOK(c)?'✔':'✘')+' · '+g[0]+': '+ok;
+  else if(id==='s5')el.textContent='Dấu cộng vàng: '+(yCrossOK(c)?'✔':'✘')+' · '+g[0]+': '+ok;
+  else if(id==='s6')el.textContent='Mặt vàng: '+(ollOK(c)?'✔':'✘')+' · '+g[0]+': '+ok;
+  else if(id==='s7')el.textContent='4 góc vàng: '+(cpllOK(c)?'✔':'✘')+' · '+g[0]+': '+ok;
+  else el.textContent=g[0]+': '+ok;
+}
+for(const id of STEP_IDS){BY[id].onFinish=()=>{updStatus(BY[id]);renderGuideSteps(id);};updStatus(BY[id]);}
+// Khởi tạo Bước 1 với một thế xáo trộn ngẫu nhiên và hướng dẫn giải dấu cộng trắng
+BY.s1.scramble(20,false);
+buildGuidePlan('s1',cubiesAfter(BY.s1));
+
+const cv=document.createElement('canvas');cv.id='gl';document.body.appendChild(cv);
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setClearColor(0,0);R.setScissorTest(true);
+const fit=()=>R.setSize(innerWidth,innerHeight,false);fit();addEventListener('resize',fit);
+(function loop(now){
+  R.setScissorTest(false);R.clear();R.setScissorTest(true);
+  for(const c of CUBES){
+    c.tick(now);
+    const r=c.el.getBoundingClientRect();
+    if(r.width<2||r.bottom<0||r.top>innerHeight)continue;
+    const y=innerHeight-r.bottom;
+    R.setViewport(r.left,y,r.width,r.height);R.setScissor(r.left,y,r.width,r.height);
+    c.camera.aspect=r.width/r.height;c.camera.updateProjectionMatrix();
+    R.render(c.scene,c.camera);
+  }
+  requestAnimationFrame(loop);
+})(0);
+
+/* ---------- chơi thử ---------- */
+let running=false,won=false,t0=0,tid=0;
+const RECS=[];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderBoard(){
+  $('#board').innerHTML=RECS.length?`<h3 style="font-size:16px;margin:12px 0 6px">🏆 Bảng thành tích</h3>`+RECS.slice(0,10).map((r,i)=>`<div class="fm"><span>#${i+1} <b>${esc(r.name)}</b> · ${r.sec.toFixed(1)}s · ${r.moves} nước</span><button data-exp="${i}">📸 Xuất ảnh</button></div>`).join(''):'';
+}
+function exportRec(r){
+  const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,1200,630);g.addColorStop(0,'#0f172a');g.addColorStop(1,'#1e3a8a');
+  x.fillStyle=g;x.fillRect(0,0,1200,630);
+  x.fillStyle='#0b1220';x.fillRect(60,50,460,70);x.strokeStyle='#334155';x.lineWidth=3;x.strokeRect(60,50,460,70);
+  x.font='bold 32px monospace';x.fillStyle='#7dd3fc';x.textBaseline='middle';x.fillText('<code_thay_truong/>',80,86);
+  x.textBaseline='alphabetic';
+  x.font='bold 56px system-ui,sans-serif';x.fillStyle='#fff';x.fillText('Thành tích Rubik 3x3',60,220);
+  x.font='bold 76px system-ui,sans-serif';x.fillStyle='#fde047';x.fillText(r.name,60,320);
+  x.font='44px system-ui,sans-serif';x.fillStyle='#e2e8f0';x.fillText('Thời gian: '+r.sec.toFixed(2)+' giây',60,400);x.fillText('Số nước: '+r.moves,60,470);
+  x.font='30px system-ui,sans-serif';x.fillStyle='#cbd5e1';x.fillText(r.date,60,560);
+  const cols=['#ffffff','#ffd500','#009e60','#0051ba','#c41e3a','#ff5800'];
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){x.fillStyle=cols[(i+j)%6];x.fillRect(800+j*110,190+i*110,100,100);}
+  c.toBlob(async b=>{
+    const name='thanh-tich-'+r.name.replace(/[^\w-]/g,'_')+'.png';
+    const file=new File([b],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Thành tích Rubik'});return;}catch(e){}}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  },'image/png');
+}
+function startTimer(){
+  if(running||won)return;
+  running=true;t0=Date.now();clearInterval(tid);
+  tid=setInterval(()=>{if(running)$('#time').textContent=((Date.now()-t0)/1000).toFixed(1)+'s';},100);
+}
+function stopTimer(){running=false;clearInterval(tid);}
+BY.play.onChange=()=>$('#mc').textContent=BY.play.moves;
+BY.play.onSettle=()=>{
+  if(running&&BY.play.solved()){
+    const sec=(Date.now()-t0)/1000;stopTimer();won=true;
+    const rec={name:$('#pname').value.trim()||'Ẩn danh',sec,moves:BY.play.moves,date:new Date().toLocaleDateString('vi-VN')};
+    RECS.push(rec);RECS.sort((a,b)=>a.sec-b.sec);renderBoard();
+    $('#msg').textContent=`🎉 ${rec.name} hoàn thành sau ${sec.toFixed(1)}s với ${rec.moves} nước!`;
+  }
+};
+function newGame(){
+  stopTimer();won=false;BY.play.scramble();
+  $('#time').textContent='0.0s';$('#msg').textContent='Xáo trộn xong, bắt đầu giải!';
+  running=false;
+}
+function resetPlay(){stopTimer();won=false;BY.play.reset();$('#time').textContent='0.0s';$('#msg').textContent='';}
+
+function showTab(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===id));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
+  window.scrollTo({top:0});
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.tab)return showTab(t.dataset.tab);
+  if(t.dataset.exp!==undefined)return exportRec(RECS[+t.dataset.exp]);
+  if(t.dataset.solve||t.dataset.solvenext){
+    const id=t.dataset.solve||t.dataset.solvenext,c=BY[id],i=$('#info-'+id);
+    if(!c.guidePlan){
+      const err=buildGuidePlan(id,cubiesAfter(c));
+      if(err){i.textContent=err;return;}
+    }
+    const mv=c.guidePlan.flat;
+    if(!mv.length){i.textContent=GOAL[id][0]+' đã hoàn thành. Bấm 🔀 Xáo trộn để luyện thế mới.';return;}
+    if((c.solvedK||0)>=mv.length){i.textContent='Đã giải xong bước này. Bấm 🔀 Xáo trộn để luyện thế mới.';return;}
+    const part=t.dataset.solve?mv.slice(c.solvedK||0):[mv[c.solvedK||0]];
+    c.solvedK=(c.solvedK||0)+part.length;
+    c.enq(part.map(x=>x.m),true,t.dataset.solve?220:360);
+    const cur=mv[c.solvedK-1];
+    i.textContent=t.dataset.solve?`Đang chạy mẫu (${mv.length} nước)…`:`Nước ${c.solvedK}/${mv.length}: ${cur.tok} (${cur.title})`+(c.solvedK===mv.length?' · Hoàn tất ✔':'');
+    renderGuideSteps(id);
+    return;
+  }
+  if(t.dataset.setup){
+    const id=t.dataset.setup,c=BY[id],alg=GUIDE.find(g=>g.id===id).a[0][0];
+    const inv=toMoves(alg).reverse().map(m=>({a:m.a,l:m.l,t:(4-m.t)%4}));
+    c.reset();c.step=null;c.enq(inv,false,160);
+    $('#info-'+id).textContent='Tình huống: cạnh trắng đang lệch vị trí';
+    return;
+  }
+  if(t.dataset.next){
+    const id=t.dataset.next,f=t.dataset.m,c=BY[id],mv=toMoves(f);
+    if(!c.step||c.step.f!==f||c.step.k>=mv.length)c.step={f,k:0,mv,toks:f.replace(/[’‘`]/g,"'").trim().split(/\s+/)};
+    const st=c.step,m=st.mv[st.k];c.enq([m],true,350);st.k++;
+    $('#info-'+id).textContent=`Nước ${st.k}/${mv.length}: ${st.toks[st.k-1]}`+(st.k===mv.length?' · Hoàn tất ✔':'');
+    return;
+  }
+  if(t.dataset.run){const c=BY[t.dataset.run],mv=toMoves(t.dataset.m);if(mv){c.step=null;c.enq(mv,true,200);const i=$('#info-'+c.el.id);if(i)i.textContent=`Đã chạy mẫu: ${mv.length} nước`;if(c===BY.play)startTimer();}return;}
+  if(t.dataset.mv){const mv=toMoves(t.dataset.mv);BY.play.enq(mv,true,180);if(!won)startTimer();return;}
+  if(t.dataset.act){
+    const id=t.dataset.c,c=BY[id],i=$('#info-'+id);
+    if(t.dataset.act==='scramble'){
+      c.step=null;c.solvedK=0;if(i)i.textContent='';
+      if(id==='s2'||FLIP_IDS.has(id)){
+        c.reset();
+        const seq=id==='s2'?cornerScrambleSeq():stepScrambleSeq(id);
+        c.scr=seq;c.enq(seq,false,45);
+        buildGuidePlan(id,cubiesAfter(c));
+        updStatus(c);
+      }else{
+        c.scramble(20,false);
+        if(id==='s1'){buildGuidePlan('s1',cubiesAfter(c));updStatus(c);}
+      }
+    }
+    if(t.dataset.act==='undo'){c.undo();if(STEP_IDS.includes(id)){c.guidePlan=null;renderGuideSteps(id);}}
+    if(t.dataset.act==='reset'){c.reset();c.step=null;c.solvedK=0;c.guidePlan=null;if(i)i.textContent='';renderGuideSteps(id);updStatus(c);}
+  }
+});
+$('#bNew').onclick=newGame;
+$('#bReset').onclick=resetPlay;
+$('#bUndo').onclick=()=>BY.play.undo();
+$('#bOrbit').onclick=e=>{BY.play.orbitLock=!BY.play.orbitLock;e.target.textContent='🔄 Xoay khối: '+(BY.play.orbitLock?'Bật':'Tắt');};
+$('#bRun').onclick=()=>{
+  const mv=toMoves($('#inp').value);
+  if(!mv){$('#msg').textContent='Công thức không hợp lệ';return;}
+  BY.play.enq(mv,true,220);if(!won)startTimer();
+};
+$('#inp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bRun').click();});
+</script>
+</body>
+</html>
