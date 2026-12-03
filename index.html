@@ -545,7 +545,7 @@ document.querySelectorAll('.c3d').forEach(el=>{const c=new Cube3D(el,FLIP_IDS.ha
 for(const id of STEP_IDS){
   const body=BY[id].el.closest('.body');
   body.querySelectorAll('.fm,[data-setup],[id^="st-"]').forEach(e=>e.remove());
-  body.querySelector('.row').insertAdjacentHTML('beforebegin',`<div class="guide-steps" id="steps-${id}"></div><div class="row"><button class="run" data-solve="${id}">▶ Chạy mẫu</button><button data-solvenext="${id}">⏭ Next</button></div><p class="info" id="st-${id}"></p>`);
+  body.querySelector('.row').insertAdjacentHTML('beforebegin',`<div class="guide-steps" id="steps-${id}"></div><div class="row"><button class="run" data-solve="${id}">▶ Chạy mẫu</button><button data-solvenext="${id}">⏭ Next</button><button class="run" data-practice="${id}">🎮 Tập Chơi</button></div><p class="info" id="st-${id}"></p>`);
 }
 
 /* Kiểm tra dấu cộng trắng: 4 cạnh trắng ở mặt trên, đúng vị trí và đúng màu bên */
@@ -576,7 +576,60 @@ function updStatus(c){
   else if(id==='s7')el.textContent='4 góc vàng: '+(cpllOK(c)?'✔':'✘')+' · '+g[0]+': '+ok;
   else el.textContent=g[0]+': '+ok;
 }
-for(const id of STEP_IDS){BY[id].onFinish=()=>{updStatus(BY[id]);renderGuideSteps(id);};updStatus(BY[id]);}
+function stopPractice(id){
+  const c=BY[id];
+  if(c.practice&&c.practice.tid)clearInterval(c.practice.tid);
+  c.practice=null;
+}
+function startPractice(id){
+  const c=BY[id],i=$('#info-'+id);
+  stopPractice(id);
+  c.step=null;c.solvedK=0;c.guidePlan=null;renderGuideSteps(id);
+  if(id==='s2'||FLIP_IDS.has(id)){
+    c.reset();
+    const seq=id==='s2'?cornerScrambleSeq():stepScrambleSeq(id);
+    c.scr=seq;c.enq(seq,false,45);
+  }else{
+    c.scramble(20,false);
+  }
+  c.practice={active:true,started:false,t0:0,baseMoves:c.moves,tid:0};
+  if(i)i.textContent='🎮 Chế độ Tập Chơi: Hãy tự xoay khối để hoàn thành! (⏱ 0.0s · 0 nước)';
+  updStatus(c);
+}
+for(const id of STEP_IDS){
+  const c=BY[id];
+  c.onChange=()=>{
+    if(c.practice&&c.practice.active){
+      if(!c.practice.started){
+        c.practice.started=true;
+        c.practice.t0=performance.now();
+        c.practice.tid=setInterval(()=>{
+          if(!c.practice||!c.practice.active)return;
+          const sec=((performance.now()-c.practice.t0)/1000).toFixed(1);
+          const mv=c.moves-c.practice.baseMoves;
+          const el=$('#info-'+id);
+          if(el)el.textContent=`🎮 Đang Tập Chơi · ⏱ ${sec}s · ${mv} nước`;
+        },100);
+      }
+      const sec=((performance.now()-c.practice.t0)/1000).toFixed(1);
+      const mv=c.moves-c.practice.baseMoves;
+      const el=$('#info-'+id);
+      if(el)el.textContent=`🎮 Đang Tập Chơi · ⏱ ${sec}s · ${mv} nước`;
+    }
+  };
+  c.onFinish=()=>{
+    updStatus(c);
+    renderGuideSteps(id);
+    if(c.practice&&c.practice.active&&c.practice.started&&GOAL[id][1](c)){
+      const sec=((performance.now()-c.practice.t0)/1000).toFixed(1);
+      const mv=c.moves-c.practice.baseMoves;
+      stopPractice(id);
+      const el=$('#info-'+id);
+      if(el)el.textContent=`🎉 Tuyệt vời! Hoàn thành ${GOAL[id][0]} trong ${sec}s (${mv} nước)!`;
+    }
+  };
+  updStatus(c);
+}
 // Khởi tạo Bước 1 với một thế xáo trộn ngẫu nhiên và hướng dẫn giải dấu cộng trắng
 BY.s1.scramble(20,false);
 buildGuidePlan('s1',cubiesAfter(BY.s1));
@@ -658,8 +711,10 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.tab)return showTab(t.dataset.tab);
   if(t.dataset.exp!==undefined)return exportRec(RECS[+t.dataset.exp]);
+  if(t.dataset.practice)return startPractice(t.dataset.practice);
   if(t.dataset.solve||t.dataset.solvenext){
     const id=t.dataset.solve||t.dataset.solvenext,c=BY[id],i=$('#info-'+id);
+    if(c.practice)stopPractice(id);
     if(!c.guidePlan){
       const err=buildGuidePlan(id,cubiesAfter(c));
       if(err){i.textContent=err;return;}
@@ -694,6 +749,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.act){
     const id=t.dataset.c,c=BY[id],i=$('#info-'+id);
     if(t.dataset.act==='scramble'){
+      if(STEP_IDS.includes(id))stopPractice(id);
       c.step=null;c.solvedK=0;if(i)i.textContent='';
       if(id==='s2'||FLIP_IDS.has(id)){
         c.reset();
@@ -707,7 +763,7 @@ document.addEventListener('click',e=>{
       }
     }
     if(t.dataset.act==='undo'){c.undo();if(STEP_IDS.includes(id)){c.guidePlan=null;renderGuideSteps(id);}}
-    if(t.dataset.act==='reset'){c.reset();c.step=null;c.solvedK=0;c.guidePlan=null;if(i)i.textContent='';renderGuideSteps(id);updStatus(c);}
+    if(t.dataset.act==='reset'){if(STEP_IDS.includes(id))stopPractice(id);c.reset();c.step=null;c.solvedK=0;c.guidePlan=null;if(i)i.textContent='';renderGuideSteps(id);updStatus(c);}
   }
 });
 $('#bNew').onclick=newGame;
